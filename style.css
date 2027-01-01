@@ -119,3 +119,56 @@ dialog::backdrop{background:#02091080}
  #nav,dialog,.icon-button,.month-bar,.secondary{background:#172a3a;-webkit-backdrop-filter:none;backdrop-filter:none}
  .balance:before,.balance:after{display:none}
 }
+
+/* Entry sheet */
+dialog,dialog form,dialog label,.fields>*{min-width:0;box-sizing:border-box}
+dialog{overflow-x:hidden;overscroll-behavior:contain}
+body:has(dialog[open]){overflow:hidden}
+.modal-head{touch-action:none;user-select:none}
+.modal-head h2{font-size:17px}
+.fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;margin:8px 0}
+.fields label,.period{font-size:12px;color:var(--muted)}
+.period{text-align:center;margin:-9px 0 14px}
+.fields input,dialog input[type=date],dialog input[type=month]{
+ appearance:none;-webkit-appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:44px;
+ background:#091924;border:1px solid #b8ecff30;color:var(--text);border-radius:14px;font-size:16px;padding:0 8px;margin-top:3px
+}
+input::-webkit-date-and-time-value{margin:0;text-align:center}
+.pair,.compare{display:flex;align-items:center;justify-content:space-between;gap:5px;overflow-wrap:anywhere}
+#entryForm .pair .text-button{min-height:32px;padding:3px 8px;color:var(--accent);font-size:13px}
+#entryForm .segments{margin-bottom:2px}
+#result{text-align:center;display:block;line-height:1.15}
+#result small{display:block;min-height:16px;font-size:13px;color:var(--muted);white-space:nowrap;overflow:auto}
+#result strong{font-size:clamp(28px,8vw,39px);font-weight:550;letter-spacing:-.04em}
+.category-grid{max-height:143px;overflow-y:auto;gap:5px;margin:0}
+.category-grid button{min-width:0;overflow-wrap:anywhere;border-radius:12px;line-height:1.2}
+.category-grid button.selected,.picked{outline:1.5px solid var(--accent);outline-offset:-2px}
+i{font-style:normal}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;position:sticky;bottom:0;background:#102231;border-radius:20px}
+.pad button{height:clamp(44px,5.9dvh,56px);min-height:44px;font-size:21px;border-radius:17px;padding:0}
+.key{background:#ffffff0d;box-shadow:inset 0 1px #ffffff21}
+.key:nth-child(4n),.key:nth-last-child(-n+3){color:var(--accent);background:#83e4d817}
+.pad .primary{grid-column:span 2;font-size:16px}
+.primary,#nav .nav-add span{background:linear-gradient(150deg,color-mix(in srgb,var(--accent),white 35%),var(--accent));color:#071523}
+#nav:before,.segments button.selected,.category-grid button.selected{background:color-mix(in srgb,var(--accent) 24%,#142737)}
+#nav button.active,.segments button.selected,.category-grid button.selected{color:var(--accent)}
+.strip{display:flex;gap:7px;overflow:auto;padding:5px 0;scrollbar-width:none}
+.strip button{flex:none;max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sort{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.grip,.move{display:grid;place-items:center;width:44px;height:50px;flex:none;color:var(--muted);font-size:18px}
+.grip{touch-action:none;user-select:none;-webkit-touch-callout:none;-webkit-user-select:none;cursor:grab}
+.catname{flex:1;min-height:48px;text-align:left;overflow-wrap:anywhere}
+.moving,.target{background:#ffffff13}.target{border-bottom:2px solid var(--accent)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;gap:2px;margin-bottom:10px}
+.cal button{border-radius:12px;padding:4px 0;min-height:48px;background:#ffffff08}
+.cal small{display:block;font-size:10px;min-height:15px;color:var(--muted)}
+.cal .today{color:var(--accent);font-weight:bold}
+.compare{padding:10px 0;font-size:13px}.compare b{margin-left:auto}.compare small{color:var(--muted);min-width:72px;text-align:right}
+.brand{width:100%;height:100%;border-radius:13px;display:grid;place-items:center}
+.notice{width:100%;text-align:left;color:var(--accent);padding:12px 0}
+.settings input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+@media(max-height:740px){.category-grid{max-height:94px}.pad{position:static}}
+@media(max-width:370px){.fields input{padding-inline:3px}.category-grid button{font-size:11px}}
+.pad{position:static}.modal-head{position:sticky;top:-1px;z-index:2;background:#122433;border-radius:18px;padding-left:10px}
+#entryForm .pair:last-child{margin-top:6px}
+input[type=file]{overflow:hidden}
