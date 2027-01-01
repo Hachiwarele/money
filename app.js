@@ -122,7 +122,7 @@ const symbols={
 Object.assign(paths,symbols)
 function mark(c){return Object.hasOwn(symbols,c.mark)?icon(c.mark):esc(c.mark)}
 document.addEventListener('input',e=>{
- if(e.target.matches('#entryForm [name=date]'))$('#dateText').textContent=e.target.value.replaceAll('-','/')||'日付'
+ if(e.target.matches('.dateBox input'))$('#dateText').textContent=e.target.value.replaceAll('-','/')||'日付'
 })
 
 function preferences(){
@@ -144,6 +144,9 @@ function entry(t,copy=false,date=today()){
  draft={id:existing?t.id:uid(),type:t?.type||'expense',category:t?.category||visible('expense')[0].name,date:existing?t.date:date,memo:t?.memo||'',...(existing&&t.subscriptionId?{subscriptionId:t.subscriptionId}:{})}
  formula=t?String(t.amount):'';replaceAmount=!!t;drawEntry()
 }
+function categoryGrid(k,category){return `<div class="category-grid">${state.cats[k].filter(c=>!c.hidden||c.name===category).map(c=>btn('category',`<i>${mark(c)}</i><span>${esc(c.name)}</span>`,c.name,c.name===category?'selected':'')).join('')}</div>`}
+function dateBox(name,label,value){return `<label class="dateBox">${icon("calendar")}<span id="dateText">${esc(value.replaceAll("-","/"))}</span><input aria-label="${label}" type="date" name="${name}" required value="${esc(value)}"></label>`}
+function keypad(existing){return `<div class="pad">${['7','8','9','÷','4','5','6','×','1','2','3','−','0','00','⌫','+','C','='].map(v=>btn('key',v,v,'key')).join('')}<button class="primary">${existing?'変更を保存':'登録する'}</button></div>`}
 function drawEntry(){
  const k=draft.type
  openModal(modalHead(existing?'明細の編集':'明細を入力')+`<form id="entryForm">
@@ -151,9 +154,9 @@ function drawEntry(){
  ${!existing&&state.templates.length?'<div class="strip">'+state.templates.map((t,i)=>btn('useTpl',esc(t.memo||t.category),i)).join('')+'</div>':''}
  <output id="result" aria-live="polite"></output>
  <div class="pair"><small>カテゴリ</small>${btn('manage','編集',k,'text-button')}</div>
- <div class="category-grid">${state.cats[k].filter(c=>!c.hidden||c.name===draft.category).map(c=>btn('category',`<i>${mark(c)}</i><span>${esc(c.name)}</span>`,c.name,c.name===draft.category?'selected':'')).join('')}</div>
- <div class="fields"><label class="dateBox">${icon("calendar")}<span id="dateText">${esc(draft.date.replaceAll("-","/"))}</span><input aria-label="日付" type="date" name="date" required value="${esc(draft.date)}"></label><label>${icon("edit")}<input aria-label="メモ" name="memo" maxlength="500" placeholder="メモ" value="${esc(draft.memo)}"></label></div>
- <div class="pad">${['7','8','9','÷','4','5','6','×','1','2','3','−','0','00','⌫','+','C','='].map(v=>btn('key',v,v,'key')).join('')}<button class="primary">${existing?'変更を保存':'登録する'}</button></div>
+ ${categoryGrid(k,draft.category)}
+ <div class="fields">${dateBox('date','日付',draft.date)}<label>${icon("edit")}<input aria-label="メモ" name="memo" maxlength="500" placeholder="メモ" value="${esc(draft.memo)}"></label></div>
+ ${keypad(existing)}
  <div class="pair">${btn('saveTpl','ひな形に保存','','text-button')}${existing?btn('copy','複製','','text-button')+btn('deleteentry','削除','','danger'):''}</div></form>`)
  showAmount()
 }
@@ -174,7 +177,7 @@ function key(v){
  replaceAmount=false;showAmount()
 }
 document.addEventListener('keydown',e=>{
- if(!modal.open||!$('#entryForm')||e.target.matches('input,select')||e.metaKey||e.ctrlKey)return
+ if(!modal.open||!$('#result')||e.target.matches('input,select')||e.metaKey||e.ctrlKey)return
  const k=({'*':'×','/':'÷','-':'−',Backspace:'⌫'})[e.key]||e.key
  if(/^[0-9+×÷−=⌫]$/.test(k)){e.preventDefault();key(k)}
 })
@@ -244,9 +247,61 @@ function decorate(){
 }
 
 function editSub(s,k=s?.type){
- const title=k?(k==='income'?'定期収入':'固定費'):'サブスク'
- const picker=k?'<label class="field">カテゴリ<select name="category">'+state.cats[k].filter(c=>!c.hidden||c.name===s?.category).map(c=>'<option '+(c.name===s?.category?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>':'<label class="field">ロゴ画像（任意）<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>'+(s?.logo?'<label><input type="checkbox" name="remove">画像を外す</label>':'')
- openModal(modalHead(title+(s?'の編集':'を追加'))+'<form id="subForm" data-kind="'+(k||'')+'" data-id="'+esc(s?.id||'')+'"><label class="field">名称<input name="name" required maxlength="100" placeholder="例：動画配信サービス" value="'+esc(s?.name||'')+'"></label>'+picker+'<label class="field">金額（円）<input name="amount" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" required placeholder="0" value="'+esc(s?.amount||'')+'"></label><label class="field">支払い周期<select name="months">'+[1,2,3,6,12,24,36,...(s&&![1,2,3,6,12,24,36].includes(s.months)?[s.months]:[])].map(n=>'<option value="'+n+'" '+((s?.months||1)===n?'selected':'')+'>'+periodLabel(n)+'</option>').join('')+'<option value="custom">その他（か月数を指定）</option></select></label><label class="field" id="customPeriod" hidden>周期（1〜120か月）<input name="custom" type="number" min="1" max="120" value="1"></label><label class="field">次回更新日<input name="next" type="date" required value="'+esc(s?.next||today())+'"></label><label class="field">契約状況<select name="status">'+[['active','契約中'],['paused','一時停止'],['cancelled','解約済み']].map(([k,v])=>'<option value="'+k+'" '+((s?.status||'active')===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><p class="footnote">今日以前の更新日は保存時に自動計上されます。停止中は計上しません。再開時は次回更新日を確認してください。</p><button class="primary full" type="submit">保存する</button>'+(s?'<button class="danger full" type="button" data-action="deletesub" data-id="'+esc(s.id)+'">'+title+'を削除</button>':'')+'</form>')}
+ const income=k==='income'
+ const title=k?(income?'定期収入':'固定費'):'サブスク'
+ const dateLabel=income?'次回入金日':k?'次回支払日':'次回更新日'
+ const category=k?(s?.category||visible(k)[0].name):''
+ const months=s?.months||1, custom=![1,12].includes(months)
+ const names=k?['計上中','一時停止','終了']:['契約中','一時停止','解約済み']
+ const status=s?.status||'active'
+ formula=s?String(s.amount):'';replaceAmount=!!s
+ openModal(modalHead(title+(s?'の編集':'を追加'))+`<form id="subForm" data-kind="${k||''}" data-id="${esc(s?.id||'')}">
+ <div class="segments" role="group" aria-label="周期">${[[1,'毎月'],[12,'毎年'],['custom','その他']].map(([n,label])=>`<button type="button" data-action="cycle" data-id="${n}">${label}</button>`).join('')}</div>
+ <input type="hidden" name="months" value="${custom?'custom':months}">
+ <label id="customPeriod" hidden><input name="custom" type="number" inputmode="numeric" required min="1" max="120" aria-label="周期（1〜120か月）" value="${custom?months:3}"> か月ごと</label>
+ <output id="result" aria-live="polite"></output>
+ <div class="recName">${icon('edit')}<input name="name" aria-label="名称" required maxlength="100" placeholder="${income?'収入名（給与など）':k?'固定費名（家賃など）':'サービス名'}" value="${esc(s?.name||'')}">
+ ${k?'':`<label class="pickLogo"><img alt="" ${s?.logo?'src="'+esc(s.logo)+'"':'hidden'}><span>${s?.logo?'変更':'＋ ロゴ'}</span><input type="file" aria-label="ロゴ画像" name="logo" accept="image/png,image/jpeg,image/webp"></label>`}</div>
+ ${!k&&s?.logo?'<label class="removeLogo"><input type="checkbox" name="remove">ロゴを外す</label>':''}
+ ${k?`<input type="hidden" name="category" value="${esc(category)}">${categoryGrid(k,category)}`:''}
+ <div class="recLabels"><span>${dateLabel}</span><span>${k?'計上状況':'契約状況'}</span></div>
+ <div class="fields">${dateBox('next',dateLabel,s?.next||today())}<label><select aria-label="${k?'計上状況':'契約状況'}" name="status">${['active','paused','cancelled'].map((v,i)=>`<option value="${v}" ${status===v?'selected':''}>${names[i]}</option>`).join('')}</select></label></div>
+ <p class="recNote"></p>
+ ${keypad(!!s)}
+ ${s?btn('deletesub',title+'を削除',s.id,'danger full'):''}</form>`)
+ const f=$('#subForm')
+ setCycle(f,f.elements.months.value)
+ showAmount()
+ const selected=f.querySelector('.category-grid .selected')
+ if(selected)selected.parentElement.scrollTop=selected.offsetTop-selected.parentElement.offsetTop
+ const note=()=>{f.querySelector('.recNote').textContent=f.elements.status.value!=='active'?'自動計上は停止中です。再開時に日付をご確認ください。':f.elements.next.value<=today()?'今日までの分は保存時に自動計上されます。':dateLabel.slice(2)+'に合わせて自動計上されます。'}
+ note();f.addEventListener('change',note)
+ if(!k){
+  const picker=f.querySelector('.pickLogo'),img=picker.querySelector('img')
+  let url
+  function preview(){
+   if(url)URL.revokeObjectURL(url)
+   const file=f.elements.logo.files[0]
+   url=file&&file.size<=10000000?URL.createObjectURL(file):''
+   const src=url||(f.elements.remove?.checked?'':s?.logo)
+   img.hidden=!src
+   if(src)img.src=src
+   picker.querySelector('span').textContent=src?'変更':'＋ ロゴ'
+  }
+  f.elements.logo.onchange=()=>{if(f.elements.remove)f.elements.remove.checked=false;preview()}
+  if(f.elements.remove)f.elements.remove.onchange=()=>{f.elements.logo.value='';preview()}
+  modal.addEventListener('close',()=>{if(url)URL.revokeObjectURL(url)},{once:true})
+ }
+}
+function setCycle(f,id){
+ f.elements.months.value=id
+ for(const b of f.querySelectorAll('[data-action=cycle]')){
+  const active=b.dataset.id===id
+  b.classList.toggle('selected',active)
+  b.setAttribute('aria-pressed',String(active))
+ }
+ $('#customPeriod').hidden=f.elements.custom.disabled=id!=='custom'
+}
 function settings(){openModal(modalHead('設定')+'<section class="settings">'+themePicker()+preferences()+'<h3>データ管理</h3><p class="muted">家計データはこの端末のブラウザ内に保存されます。端末間で自動同期はされません。</p><button class="setting-row" data-action="backup">JSONバックアップを保存 '+icon('down')+'</button><button class="setting-row" data-action="restore">バックアップから復元 '+icon('up')+'</button><button class="setting-row" data-action="csv">全明細をCSVで出力 '+icon('down')+'</button><button class="setting-row" data-action="persist">端末内の保存を保護 '+icon('right')+'</button><h3>ホーム画面に追加</h3><p class="muted">iPhone：Safariの共有メニューから「ホーム画面に追加」。Mac：Safariのファイルメニューから「Dockに追加」（対応OS）。</p><p class="footnote">MONEY · v2.1<br>ブラウザのデータ削除や端末変更に備え、定期的なバックアップをおすすめします。</p></section>')}
 function download(content,name,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||!state)return;const a=b.dataset.action,id=b.dataset.id,t=state.transactions.find(t=>t.id===id),s=state.subscriptions.find(t=>t.id===id);
@@ -258,6 +313,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-acti
    body.querySelectorAll('[data-action=theme]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.id===id)))
   }
   break;
+ case 'cycle':setCycle(b.form,id);break;
  case 'key':key(id);break;
  case 'copy':syncDraft();if(amountOK(draft.amount))entry(draft,true);else toast('金額を確認してください');break;
  case 'manage':fromEntry=!!$('#entryForm');if(fromEntry)syncDraft();catType=id;manage();break;
@@ -292,7 +348,7 @@ case 'prev':month=monthShift(month,-1);render();break;case 'next':month=monthShi
  case 'yearprev':analysisYear--;render();break;case 'yearnext':analysisYear++;render();break;case 'inspectmonth':month=id;filter='all';query='';go('ledger');break;
  case 'kind':syncDraft();draft.type=id;draft.category=visible(id)[0].name;drawEntry(body.dataset.existing==='true');break;
  case 'category':
-   draft.category=id;
+   if(b.form.id==='subForm')b.form.elements.category.value=id;else draft.category=id;
    for(const item of body.querySelectorAll('.category-grid button')){
      item.classList.toggle('selected',item===b);
      item.setAttribute('aria-pressed',String(item===b));
@@ -306,10 +362,9 @@ case 'prev':month=monthShift(month,-1);render();break;case 'next':month=monthShi
  case 'persist':try{const ok=await navigator.storage?.persist?.();toast(ok?'端末内データの永続保存が許可されました':'保存保護は利用できません。バックアップを保存してください。')}catch{toast('保存保護を設定できませんでした')}break;
  }});
 document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;let rows=monthRows().filter(t=>(filter==='all'||t.type===filter)&&(!query||(t.memo+' '+t.category+' '+t.amount).toLowerCase().includes(query.toLowerCase()))),groups={};for(const t of sorted(rows))(groups[t.date]??=[]).push(t);$('#ledgerRows').innerHTML=listView(rows)}});
-document.addEventListener('change',e=>{if(e.target.name==='months'&&e.target.form?.id==='subForm')$('#customPeriod').hidden=e.target.value!=='custom'});
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;if(!state)return;
  if(f.id==='catForm')return categorySubmit(f);if(f.id==='entryForm'){syncDraft();let n=Number(draft.amount);if(!amountOK(n)||!validDate(draft.date)){toast('金額と日付を確認してください');return}let t={...draft,amount:n};if(t.subscriptionId===undefined)delete t.subscriptionId;if(await save(st=>{const i=st.transactions.findIndex(x=>x.id===t.id);if(i<0)st.transactions.push(t);else st.transactions[i]=t},'明細を保存しました')){month=period(t.date,state.start);day='';filter='all';query='';modal.close();if(page==='subs')go('home');else render()}}
- if(f.id==='subForm'){const d=new FormData(f),old=state.subscriptions.find(s=>s.id===f.dataset.id),n=Number(d.get('amount')),months=Number(d.get('months')==='custom'?d.get('custom'):d.get('months')),next=String(d.get('next')),name=String(d.get('name')).trim(),status=String(d.get('status'));if(!name||!amountOK(n)||!validDate(next)||!Number.isInteger(months)||months<1||months>120){toast('入力内容を確認してください');return}let logo=d.has('remove')?null:old?.logo;
+ if(f.id==='subForm'){const d=new FormData(f),old=state.subscriptions.find(s=>s.id===f.dataset.id),n=calculate(formula),months=Number(d.get('months')==='custom'?d.get('custom'):d.get('months')),next=String(d.get('next')),name=String(d.get('name')).trim(),status=String(d.get('status'));if(!name||!amountOK(n)||!validDate(next)||!Number.isInteger(months)||months<1||months>120){toast('入力内容を確認してください');return}let logo=d.has('remove')?null:old?.logo;
  const file=d.get('logo')
  if(file?.size){
   const url=URL.createObjectURL(file)
