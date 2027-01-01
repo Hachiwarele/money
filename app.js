@@ -1,5 +1,5 @@
-import {EXP,INC,COLORS,today,monthShift,nextDate,validDate,amountOK,periodLabel,uid,totals,validate,csv} from './model.js?v=3';
-import {change} from './db.js?v=3';
+import {EXP,INC,COLORS,today,monthShift,nextDate,validDate,amountOK,periodLabel,uid,totals,validate,csv} from './model.js?v=4';
+import {change} from './db.js?v=4';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3',chart:'M4 20V10m5 10V4m6 16v-7m5 7V7',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',close:'M6 6l12 12M18 6 6 18',down:'M12 4v15m-6-6 6 6 6-6',up:'M12 20V5m-6 6 6-6 6 6',search:'M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm6-2 5 5',calendar:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',wallet:'M3 5h17v15H3zM15 11h6v4h-6',edit:'m4 16 12-12 4 4L8 20H4z',trash:'M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5m4-5v5'};
 Object.assign(paths,{
@@ -19,15 +19,15 @@ const monthRows=()=>inMonth(month);
 function sorted(rows){return [...rows].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id))}
 function heading(label,action='',text=''){return '<div class="section-heading"><h2>'+label+'</h2>'+(action?'<button class="text-button" data-action="'+action+'">'+text+' '+icon('right')+'</button>':'')+'</div>'}
 function empty(label,desc,action='add',button='記録を追加'){return '<div class="empty"><div class="empty-icon">'+icon(action==='newsub'?'repeat':'list')+'</div><strong>'+label+'</strong><p>'+desc+'</p>'+(action?'<button class="secondary" data-action="'+action+'">'+button+'</button>':'')+'</div>'}
-function row(t){const c=cat(t);return '<button class="transaction" data-action="edit" data-id="'+esc(t.id)+'"><span class="category-icon" style="--cat:'+ c.color+'">'+esc(c.mark)+'</span><span class="row-desc"><strong>'+esc(t.memo||t.category)+'</strong><small>'+esc(t.category)+(t.subscriptionId?' · 自動計上':'')+'</small></span><span class="row-amount '+(t.type==='income'?'positive':'')+'">'+(t.type==='income'?'+':'−')+money(t.amount)+'<small>'+t.date.slice(5).replace('-','/')+'</small></span></button>'}
-function breakdown(rows){const expense=totals(rows).expense;const cats=state.cats.expense.map(({name:n,color})=>({n,c:color,v:rows.filter(t=>t.type==='expense'&&t.category===n).reduce((s,t)=>s+t.amount,0)})).filter(t=>t.v).sort((a,b)=>b.v-a.v);let pos=0;const segments=cats.map(c=>{const start=pos;pos+=c.v/expense*100;return c.c+' '+start+'% '+pos+'%'});return '<div class="breakdown"><div class="donut" style="background:'+(expense?'conic-gradient('+segments.join(',')+')':'#292e36')+'"><div><small>支出合計</small><strong>'+money(expense)+'</strong></div></div><div class="legend">'+(cats.length?cats.map(c=>'<div><span class="legend-dot" style="background:'+c.c+'"></span><span>'+esc(c.n)+'</span><b>'+money(c.v)+'</b></div>').join(''):'<p class="muted">この期間の支出はありません</p>')+'</div></div>'}
+function row(t){const c=cat(t);return '<button class="transaction" data-action="edit" data-id="'+esc(t.id)+'"><span class="category-icon" style="--cat:'+ c.color+'">'+mark(c)+'</span><span class="row-desc"><strong>'+esc(t.memo||t.category)+'</strong><small>'+esc(t.category)+(t.subscriptionId?' · 自動計上':'')+'</small></span><span class="row-amount '+(t.type==='income'?'positive':'')+'">'+(t.type==='income'?'+':'−')+money(t.amount)+'<small>'+t.date.slice(5).replace('-','/')+'</small></span></button>'}
+function breakdown(rows){const expense=totals(rows).expense;const cats=state.cats.expense.map(({name:n,color,mark})=>({n,c:COLORS.includes(color)?(mark==='食'?'var(--chart)':('var(--tone'+(COLORS.indexOf(color)%4)+')')):color,v:rows.filter(t=>t.type==='expense'&&t.category===n).reduce((s,t)=>s+t.amount,0)})).filter(t=>t.v).sort((a,b)=>b.v-a.v);let pos=0;const segments=cats.map(c=>{const start=pos;pos+=c.v/expense*100;return c.c+' '+start+'% '+pos+'%'});return '<div class="breakdown"><div class="donut" style="background:'+(expense?'conic-gradient('+segments.join(',')+')':'var(--tone1)')+'"><div><small>支出合計</small><strong>'+money(expense)+'</strong></div></div><div class="legend">'+(cats.length?cats.map(c=>'<div><span class="legend-dot" style="background:'+c.c+'"></span><span>'+esc(c.n)+'</span><b>'+money(c.v)+'</b></div>').join(''):'<p class="muted">この期間の支出はありません</p>')+'</div></div>'}
 function subRow(s){return '<button class="transaction" data-action="editsub" data-id="'+esc(s.id)+'"><span class="category-icon sub-icon">'+logo(s)+'</span><span class="row-desc"><strong>'+esc(s.name)+'</strong><small>'+(s.status==='active'?s.next.slice(5).replace('-','/')+' 更新予定':s.status==='paused'?'一時停止中':'解約済み')+'</small></span><span class="row-amount">'+money(s.amount)+'<small>'+(s.type?(s.type==='income'?'収入 · ':'固定費 · '):'')+periodLabel(s.months)+'</small></span></button>'}
 function home(){let rows=monthRows(),{income,expense}=totals(rows),balance=income-expense,subs=state.subscriptions.filter(s=>!s.type&&s.status==='active').sort((a,b)=>a.next.localeCompare(b.next));return monthBar()+'<section class="balance"><div class="eyebrow">'+(month===period(today(),state.start)?'今月の収支':Number(month.slice(5))+'月の収支')+'</div><div class="big-number '+(balance<0?'negative':'')+'">'+(balance>0?'+':balance<0?'−':'')+money(Math.abs(balance))+'</div><div class="income-expense"><div><span>'+icon('down')+'収入</span><strong class="positive">'+money(income)+'</strong></div><div><span>'+icon('up')+'支出</span><strong>'+money(expense)+'</strong></div></div><div class="balance-bar"><i style="width:'+(income+expense?income/(income+expense)*100:0)+'%"></i></div></section><section>'+heading('支出の内訳','analysis','分析')+breakdown(rows)+'</section><section>'+heading('次回のサブスク更新','subs','すべて')+(subs.length?subs.slice(0,3).map(subRow).join(''):empty('サブスクは未登録です','','newsub','サブスクを追加'))+'</section><section>'+heading('最近の明細','ledger','すべて')+(rows.length?sorted(rows).slice(0,5).map(row).join(''):empty('まだ明細はありません',''))+'</section>'}
 function ledger(){let rows=monthRows().filter(t=>(filter==='all'||t.type===filter)&&(!query||(t.memo+' '+t.category+' '+t.amount).toLowerCase().includes(query.toLowerCase())));let groups={};for(const t of sorted(rows))(groups[t.date]??=[]).push(t);return '<div class="pair"><h1>明細</h1>'+btn('calendar',calendar?'一覧':'カレンダー')+'</div>'+monthBar()+'<div class="segments">'+[['all','すべて'],['expense','支出'],['income','収入']].map(([k,v])=>'<button data-action="filter" data-id="'+k+'" class="'+(filter===k?'selected':'')+'">'+v+'</button>').join('')+'</div><label class="search">'+icon('search')+'<input id="search" placeholder="メモ・カテゴリ・金額を検索" value="'+esc(query)+'"></label><div id="ledgerRows">'+listView(rows)+'</div>'}
 function ledgerList(groups,rows){return rows.length?Object.entries(groups).map(([d,r])=>'<div class="day-label">'+d.slice(5).replace('-','月')+'日 <span>'+r.length+'件</span></div>'+r.map(row).join('')).join(''):empty('該当する明細はありません','条件を変えるか、新しい明細を登録できます。')}
 function subs(){let active=state.subscriptions.filter(s=>!s.type&&s.status==='active'),other=state.subscriptions.filter(s=>!s.type&&s.status!=='active'),monthly=active.reduce((a,s)=>a+s.amount/s.months,0);return '<div class="page-heading"><h1>サブスク</h1><button class="primary compact" data-action="newsub">'+icon('plus')+'追加</button></div><section class="balance"><div class="eyebrow">月額換算 · '+active.length+'件契約中</div><div class="big-number">'+money(Math.round(monthly))+'</div><div class="sub-year"><span>年間換算</span><strong>'+money(Math.round(monthly*12))+'</strong></div></section><section>'+heading('契約中')+(active.length?active.sort((a,b)=>a.next.localeCompare(b.next)).map(subRow).join(''):empty('契約中のサブスクはありません','更新日に自動で支出を記録します。','newsub','サブスクを追加'))+'</section>'+(other.length?'<section>'+heading('停止・解約済み')+other.map(subRow).join('')+'</section>':'')+'<p class="footnote">更新日を過ぎた支払いは、次回起動時に自動計上されます。</p>'}
 function analysis(){let y=analysisYear,rows=state.transactions.filter(t=>period(t.date,state.start).startsWith(String(y)+'-')),sum=totals(rows),months=Array.from({length:12},(_,i)=>totals(rows.filter(t=>period(t.date,state.start).startsWith(y+'-'+String(i+1).padStart(2,'0'))))),max=Math.max(1,...months.flatMap(m=>[m.income,m.expense]));return '<h1>分析</h1><div class="month-bar"><button class="icon-button" data-action="yearprev" aria-label="前年">'+icon('left')+'</button><b>'+y+'年</b><button class="icon-button" data-action="yearnext" aria-label="翌年">'+icon('right')+'</button></div><section class="balance"><div class="eyebrow">年間収支</div><div class="big-number '+(sum.income<sum.expense?'negative':'')+'">'+(sum.income<sum.expense?'−':sum.income>sum.expense?'+':'')+money(Math.abs(sum.income-sum.expense))+'</div><div class="income-expense"><div><span>収入</span><strong class="positive">'+money(sum.income)+'</strong></div><div><span>支出</span><strong>'+money(sum.expense)+'</strong></div></div></section><section>'+heading('月別収支')+'<div class="chart-legend"><span><i></i>収入</span><span><i></i>支出</span></div><div class="bars">'+months.map((m,i)=>'<button class="bar-col" data-action="inspectmonth" data-id="'+(y+'-'+String(i+1).padStart(2,'0'))+'" aria-label="'+(i+1)+'月 収入 '+money(m.income)+' 支出 '+money(m.expense)+'"><div class="bars-inner"><i style="height:'+m.income/max*100+'%"></i><i style="height:'+m.expense/max*100+'%"></i></div><small>'+(i+1)+'</small></button>').join('')+'</div></section><section>'+heading('年間支出の内訳')+breakdown(rows)+'</section>'}
-function render(){if(!state)return;const nav=$('#nav');
+function render(){if(!state)return;applyTheme();const nav=$('#nav');
  nav.style.setProperty('--slot',navs.findIndex(([id])=>id===page));
  main.dataset.page=page;
  if(!nav.children.length)nav.innerHTML=navs.map(([id,label,n])=>'<button data-action="'+id+'" class="'+(id==='add'?'nav-add':page===id?'active':'')+'" '+(page===id?'aria-current="page"':'')+'><span>'+icon(n)+'</span><small>'+label+'</small></button>').join('');
@@ -42,7 +42,7 @@ function openModal(html){body.innerHTML=html+'<div id="modalToast" role="status"
 const modalHead=t=>'<div class="modal-head"><h2>'+t+'</h2><button class="icon-button" data-action="close" aria-label="閉じる">'+icon('close')+'</button></div>';
 let draft;
 
-import {period,calculate,rename,dateStr,money as yen} from './model.js?v=3'
+import {period,calculate,rename,dateStr,money as yen} from './model.js?v=4'
 let calendar=false,day='',catType='expense',fromEntry=false,existing=false,formula='',replaceAmount=false
 const money=n=>state?.mask?'¥••••':yen(n)
 const btn=(action,label,id='',cls='secondary')=>`<button type="button" class="${cls}" data-action="${action}" data-id="${esc(id)}">${label}</button>`
@@ -82,10 +82,53 @@ function logo(s){
 function fixed(){
  return '<section>'+heading('固定費・定期収入')+btn('fixed','＋ 固定費','expense')+btn('fixed','＋ 定期収入','income')+state.subscriptions.filter(s=>s.type).map(subRow).join('')+'</section>'
 }
+const themes={
+ D:['マットブラック','#090a0b','#9af3ca','#95f1c7'],
+ E:['パールホワイト','#f4f8fc','#00694f','#91f3ce'],
+ F:['サンドベージュ','#f4e5cf','#385c24','#456530']
+}
+function applyTheme(){
+ const root=document.documentElement
+ const id=state.theme
+ const [,base,ink,fill]=themes[id]
+ root.dataset.theme=id
+ document.querySelector('meta[name="theme-color"]').content=base
+ const custom=state.accent!=='#89f3db'
+ const rgb=state.accent.slice(1).match(/../g).map(x=>parseInt(x,16))
+ const luminance=rgb[0]*.299+rgb[1]*.587+rgb[2]*.114
+ const adjust=id==='D'?Math.max(0,170-luminance):Math.min(0,94-luminance)
+ root.style.setProperty('--accent',custom?'rgb('+rgb.map(n=>Math.min(255,Math.max(0,n+adjust))).join(',')+')':ink)
+ root.style.setProperty('--fill',custom?state.accent:fill)
+ root.style.setProperty('--onfill',(custom?luminance<140:id==='F')?'white':'#071c16')
+}
+function themePicker(){
+ return '<h3>テーマ</h3><div class="themes">'+Object.entries(themes).map(([key,[name,bg,ink]])=>
+ '<button type="button" data-action="theme" data-id="'+key+'" aria-pressed="'+(state.theme===key)+'"><span style="background:'+bg+';color:'+ink+'">'+key+'</span>'+name+'</button>').join('')+'</div>'
+}
+const symbols={
+ 食:'M3 3v6q0 3 3 3t3-3V3M6 3v18M19 21V3q-6 3-5 11h5',
+ 日:'M2 9h20l-3 11H5ZM6 9l4-6m8 6-4-6M9 13v4m6-4v4',
+ 駅:'M5 15V6q0-4 7-4t7 4v9q0 3-3 3H8q-3 0-3-3M5 7h14M5 12h14M8 15h1m6 0h1M8 18l-3 4m11-4 3 4',
+ 家:'M2 11 12 2l10 9M5 9v12h5v-7h4v7h5V9',
+ 光:'M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4',
+ 通:'M8 2h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3V5q0-3 3-3M11 18h2',
+ 遊:'M7 6h10q3 0 4 5l1 6q0 5-6-1H8q-6 6-6 1l1-6q1-5 4-5M6 11h4M8 9v4m7-1h.5m2-2h.5',
+ 交:'M12 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M1 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8m1 3q5 1 5 6',
+ 衣:'M8 3q4 6 8 0l6 4-3 5-2-1v10H7V11l-2 1-3-5Z',
+ 医:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',
+ '↻':paths.repeat,'￥':'M5 3l7 9 7-9M6 12h12M6 16h12M12 12v9','＋':paths.plus,
+ '…':'M4 12h1m6 0h1m6 0h1','★':'M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z'
+}
+Object.assign(paths,symbols)
+function mark(c){return Object.hasOwn(symbols,c.mark)?icon(c.mark):esc(c.mark)}
+document.addEventListener('input',e=>{
+ if(e.target.matches('#entryForm [name=date]'))$('#dateText').textContent=e.target.value.replaceAll('-','/')||'日付'
+})
+
 function preferences(){
  return `<div class="pair">${btn('manage','支出カテゴリ','expense')}${btn('manage','収入カテゴリ','income')}</div>
  <label class="field">集計開始日（開始月に集計）<select id="start">${Array.from({length:31},(_,i)=>'<option '+(state.start===i+1?'selected':'')+' value="'+(i+1)+'">'+(i+1)+'日</option>').join('')}</select></label>
- <label class="setting-row">アクセントカラー<input type="color" id="accent" value="${state.accent}"></label>
+ <label class="setting-row">アクセントカラー<input type="color" id="accent" value="${state.accent}"></label>${btn("resetAccent","テーマ標準色に戻す","","text-button")}
  <label class="setting-row">金額を隠す<input type="checkbox" id="mask" ${state.mask?'checked':''}></label>
  <label class="setting-row">登録時に振動（対応端末のみ）<input type="checkbox" id="haptic" ${state.haptic?'checked':''}></label>
  ${btn('templates','テンプレート管理','','setting-row')}<p class="muted">前回のバックアップ出力　${state.backup||'未実施'}</p>`
@@ -108,8 +151,8 @@ function drawEntry(){
  ${!existing&&state.templates.length?'<div class="strip">'+state.templates.map((t,i)=>btn('useTpl',esc(t.memo||t.category),i)).join('')+'</div>':''}
  <output id="result" aria-live="polite"></output>
  <div class="pair"><small>カテゴリ</small>${btn('manage','編集',k,'text-button')}</div>
- <div class="category-grid">${state.cats[k].filter(c=>!c.hidden||c.name===draft.category).map(c=>btn('category',`<i style="color:${c.color}">${esc(c.mark)}</i> ${esc(c.name)}`,c.name,c.name===draft.category?'selected':'')).join('')}</div>
- <div class="fields"><label>日付<input type="date" name="date" required value="${esc(draft.date)}"></label><label>メモ<input name="memo" maxlength="500" placeholder="任意" value="${esc(draft.memo)}"></label></div>
+ <div class="category-grid">${state.cats[k].filter(c=>!c.hidden||c.name===draft.category).map(c=>btn('category',`<i>${mark(c)}</i><span>${esc(c.name)}</span>`,c.name,c.name===draft.category?'selected':'')).join('')}</div>
+ <div class="fields"><label class="dateBox">${icon("calendar")}<span id="dateText">${esc(draft.date.replaceAll("-","/"))}</span><input aria-label="日付" type="date" name="date" required value="${esc(draft.date)}"></label><label>${icon("edit")}<input aria-label="メモ" name="memo" maxlength="500" placeholder="メモ" value="${esc(draft.memo)}"></label></div>
  <div class="pad">${['7','8','9','÷','4','5','6','×','1','2','3','−','0','00','⌫','+','C','='].map(v=>btn('key',v,v,'key')).join('')}<button class="primary">${existing?'変更を保存':'登録する'}</button></div>
  <div class="pair">${btn('saveTpl','ひな形に保存','','text-button')}${existing?btn('copy','複製','','text-button')+btn('deleteentry','削除','','danger'):''}</div></form>`)
  showAmount()
@@ -139,7 +182,7 @@ document.addEventListener('keydown',e=>{
 
 function manage(){
  const list=state.cats[catType]
- openModal(modalHead(catType==='income'?'収入カテゴリ':'支出カテゴリ')+'<div class="pair">'+btn('backCats','戻る')+btn('newCat','＋ 追加')+'</div><p class="muted">左端を長押しして移動、名前をタップして編集</p>'+list.map((c,i)=>`<div class="sort" data-index="${i}"><span class="grip">☰</span>${btn('categoryForm',`<i style="color:${c.color}">${esc(c.mark)}</i> ${esc(c.name)}${c.hidden?'（非表示）':''}`,i,'catname')}${btn('up','↑',i,'move')}${btn('down','↓',i,'move')}</div>`).join(''))
+ openModal(modalHead(catType==='income'?'収入カテゴリ':'支出カテゴリ')+'<div class="pair">'+btn('backCats','戻る')+btn('newCat','＋ 追加')+'</div><p class="muted">左端を長押しして移動、名前をタップして編集</p>'+list.map((c,i)=>`<div class="sort" data-index="${i}"><span class="grip">☰</span>${btn('categoryForm',`<i style="color:${c.color}">${mark(c)}</i> ${esc(c.name)}${c.hidden?'（非表示）':''}`,i,'catname')}${btn('up','↑',i,'move')}${btn('down','↓',i,'move')}</div>`).join(''))
 }
 function catForm(i){
  const list=state.cats[catType],c=list[i]||{name:'',mark:'●',color:'#78bdb2'}
@@ -191,9 +234,6 @@ async function categorySubmit(f){
  })){if(fromEntry&&draft.category===old)draft.category=c.name;manage()}
 }
 function decorate(){
- const rgb=state.accent.slice(1).match(/../g).map(x=>parseInt(x,16))
- const light=Math.max(0,155-(rgb[0]*.3+rgb[1]*.6+rgb[2]*.1))
- document.documentElement.style.setProperty('--accent','rgb('+rgb.map(n=>Math.min(255,n+light)).join(',')+')')
  if(state.mask)main.querySelectorAll('.big-number,.row-amount,.income-expense strong,.sub-year strong,.donut strong,.legend b,.compare b').forEach(el=>{if(el.firstChild)el.firstChild.textContent='¥••••'})
  if(page==='home'){
   const due=state.transactions.length+state.subscriptions.length+state.templates.length>0&&(!state.backup||Date.parse(today())-Date.parse(state.backup)>=30*86400000)
@@ -207,11 +247,17 @@ function editSub(s,k=s?.type){
  const title=k?(k==='income'?'定期収入':'固定費'):'サブスク'
  const picker=k?'<label class="field">カテゴリ<select name="category">'+state.cats[k].filter(c=>!c.hidden||c.name===s?.category).map(c=>'<option '+(c.name===s?.category?'selected':'')+'>'+esc(c.name)+'</option>').join('')+'</select></label>':'<label class="field">ロゴ画像（任意）<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label>'+(s?.logo?'<label><input type="checkbox" name="remove">画像を外す</label>':'')
  openModal(modalHead(title+(s?'の編集':'を追加'))+'<form id="subForm" data-kind="'+(k||'')+'" data-id="'+esc(s?.id||'')+'"><label class="field">名称<input name="name" required maxlength="100" placeholder="例：動画配信サービス" value="'+esc(s?.name||'')+'"></label>'+picker+'<label class="field">金額（円）<input name="amount" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="9" required placeholder="0" value="'+esc(s?.amount||'')+'"></label><label class="field">支払い周期<select name="months">'+[1,2,3,6,12,24,36,...(s&&![1,2,3,6,12,24,36].includes(s.months)?[s.months]:[])].map(n=>'<option value="'+n+'" '+((s?.months||1)===n?'selected':'')+'>'+periodLabel(n)+'</option>').join('')+'<option value="custom">その他（か月数を指定）</option></select></label><label class="field" id="customPeriod" hidden>周期（1〜120か月）<input name="custom" type="number" min="1" max="120" value="1"></label><label class="field">次回更新日<input name="next" type="date" required value="'+esc(s?.next||today())+'"></label><label class="field">契約状況<select name="status">'+[['active','契約中'],['paused','一時停止'],['cancelled','解約済み']].map(([k,v])=>'<option value="'+k+'" '+((s?.status||'active')===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><p class="footnote">今日以前の更新日は保存時に自動計上されます。停止中は計上しません。再開時は次回更新日を確認してください。</p><button class="primary full" type="submit">保存する</button>'+(s?'<button class="danger full" type="button" data-action="deletesub" data-id="'+esc(s.id)+'">'+title+'を削除</button>':'')+'</form>')}
-function settings(){openModal(modalHead('設定')+'<section class="settings">'+preferences()+'<h3>データ管理</h3><p class="muted">家計データはこの端末のブラウザ内に保存されます。端末間で自動同期はされません。</p><button class="setting-row" data-action="backup">JSONバックアップを保存 '+icon('down')+'</button><button class="setting-row" data-action="restore">バックアップから復元 '+icon('up')+'</button><button class="setting-row" data-action="csv">全明細をCSVで出力 '+icon('down')+'</button><button class="setting-row" data-action="persist">端末内の保存を保護 '+icon('right')+'</button><h3>ホーム画面に追加</h3><p class="muted">iPhone：Safariの共有メニューから「ホーム画面に追加」。Mac：Safariのファイルメニューから「Dockに追加」（対応OS）。</p><p class="footnote">MONEY · v2.0<br>ブラウザのデータ削除や端末変更に備え、定期的なバックアップをおすすめします。</p></section>')}
+function settings(){openModal(modalHead('設定')+'<section class="settings">'+themePicker()+preferences()+'<h3>データ管理</h3><p class="muted">家計データはこの端末のブラウザ内に保存されます。端末間で自動同期はされません。</p><button class="setting-row" data-action="backup">JSONバックアップを保存 '+icon('down')+'</button><button class="setting-row" data-action="restore">バックアップから復元 '+icon('up')+'</button><button class="setting-row" data-action="csv">全明細をCSVで出力 '+icon('down')+'</button><button class="setting-row" data-action="persist">端末内の保存を保護 '+icon('right')+'</button><h3>ホーム画面に追加</h3><p class="muted">iPhone：Safariの共有メニューから「ホーム画面に追加」。Mac：Safariのファイルメニューから「Dockに追加」（対応OS）。</p><p class="footnote">MONEY · v2.1<br>ブラウザのデータ削除や端末変更に備え、定期的なバックアップをおすすめします。</p></section>')}
 function download(content,name,type){const url=URL.createObjectURL(new Blob([content],{type}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000)}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-action]');if(!b||!state)return;const a=b.dataset.action,id=b.dataset.id,t=state.transactions.find(t=>t.id===id),s=state.subscriptions.find(t=>t.id===id);
  if(['home','ledger','subs','analysis'].includes(a)){go(a);return}
  switch(a){
+ case 'resetAccent':if(await save(st=>st.accent='#89f3db'))$('#accent').value=state.accent;break;
+ case 'theme':
+  if(Object.hasOwn(themes,id)&&await save(st=>{st.theme=id})){
+   body.querySelectorAll('[data-action=theme]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.id===id)))
+  }
+  break;
  case 'key':key(id);break;
  case 'copy':syncDraft();if(amountOK(draft.amount))entry(draft,true);else toast('金額を確認してください');break;
  case 'manage':fromEntry=!!$('#entryForm');if(fromEntry)syncDraft();catType=id;manage();break;

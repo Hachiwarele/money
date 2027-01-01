@@ -32,20 +32,20 @@ export function validate(data){
   if(!Array.isArray(list)||!list.some(c=>!c.hidden)||list.some(c=>!str(c.name,24)||!c.name.trim()||!str(c.mark,8)||!color(c.color)||typeof c.hidden!=='boolean')||new Set(list.map(c=>c.name)).size!==list.length)fail()
  }
  const known=t=>['income','expense'].includes(t.type)&&data.cats[t.type].some(c=>c.name===t.category)
- if(!known({type:'expense',category:data.subCat})||!Number.isInteger(data.start)||data.start<1||data.start>31||!color(data.accent)||typeof data.mask!=='boolean'||typeof data.haptic!=='boolean'||(data.backup!==''&&!validDate(data.backup)))fail()
+ if(!['D','E','F'].includes(data.theme)||!known({type:'expense',category:data.subCat})||!Number.isInteger(data.start)||data.start<1||data.start>31||!color(data.accent)||typeof data.mask!=='boolean'||typeof data.haptic!=='boolean'||(data.backup!==''&&!validDate(data.backup)))fail()
  if(!Array.isArray(data.templates)||data.templates.some(t=>!known(t)||!amountOK(t.amount)||!str(t.memo,500)||!str(t.id,100)))fail()
  for(const s of data.subscriptions)if(s.logo!==undefined&&(!str(s.logo,80000)||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s.logo)))fail()
  for(const s of data.subscriptions)if((s.type!==undefined||s.category!==undefined)&&!known(s))fail()
  for(const t of data.transactions){if(!t||!str(t.id,200)||!t.id||ids.has(t.id)||!['income','expense'].includes(t.type)||!amountOK(t.amount)||!validDate(t.date)||!known(t)||!str(t.memo,500)||(t.subscriptionId!==undefined&&!str(t.subscriptionId,100)))throw Error('明細のデータが不正です。');ids.add(t.id)}
  for(const s of data.subscriptions){if(!s||!str(s.id,100)||!s.id||subs.has(s.id)||!str(s.name,100)||!s.name.trim()||!amountOK(s.amount)||!validDate(s.next)||!Number.isInteger(s.months)||s.months<1||s.months>120||!Number.isInteger(s.anchor)||s.anchor<1||s.anchor>31||!['active','paused','cancelled'].includes(s.status))throw Error('サブスクのデータが不正です。');subs.add(s.id)}
  if(data.skipped!==undefined&&(!Array.isArray(data.skipped)||data.skipped.some(id=>!str(id,200)||!id.startsWith('sub:'))))throw Error('自動計上履歴が不正です。');
- const {cats,templates,subCat,start,accent,haptic,mask,backup}=data;return {version:1,cats,templates,subCat,start,accent,haptic,mask,backup,skipped:[...new Set(data.skipped||[])],transactions:data.transactions.map(({id,type,amount,category,date,memo,subscriptionId})=>({id,type,amount,category,date,memo,...(subscriptionId?{subscriptionId}:{})})),subscriptions:data.subscriptions.map(({id,name,amount,next,months,anchor,status,type,category,logo})=>({id,name,amount,next,months,anchor,status,...(logo?{logo}:{}),...(type?{type,category}:{})}))}
+ const {cats,templates,subCat,start,theme,accent,haptic,mask,backup}=data;return {version:1,cats,templates,subCat,start,theme,accent,haptic,mask,backup,skipped:[...new Set(data.skipped||[])],transactions:data.transactions.map(({id,type,amount,category,date,memo,subscriptionId})=>({id,type,amount,category,date,memo,...(subscriptionId?{subscriptionId}:{})})),subscriptions:data.subscriptions.map(({id,name,amount,next,months,anchor,status,type,category,logo})=>({id,name,amount,next,months,anchor,status,...(logo?{logo}:{}),...(type?{type,category}:{})}))}
 }
 export function csv(rows){const cell=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,m=>"'"+m).replace(/"/g,'""')+'"';return '\uFEFF'+[['日付','種別','カテゴリ','金額','メモ','登録方法'],...rows.map(t=>[t.date,t.type==='income'?'収入':'支出',t.category,t.amount,t.memo,t.subscriptionId?'自動':'手動'])].map(r=>r.map(cell).join(',')).join('\r\n')}
 
 export function init(s){
  s.cats??=Object.fromEntries([['income',INC],['expense',EXP]].map(([k,list])=>[k,list.map((name,i)=>({name,color:COLORS[i],mark:(k==='income'?['￥','★','＋','…']:['食','日','駅','家','光','通','遊','交','衣','医','↻','…'])[i],hidden:false}))]));
- s.templates??=[];s.subCat??='サブスク';s.start??=1;s.accent??='#89f3db';s.haptic??=true;s.mask??=false;s.backup??='';
+ s.theme??='D';s.templates??=[];s.subCat??='サブスク';s.start??=1;s.accent??='#89f3db';s.haptic??=true;s.mask??=false;s.backup??='';
  return s;
 }
 export function period(d,start){
