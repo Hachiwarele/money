@@ -1,0 +1,4 @@
+import {fresh,advance} from './model.js';
+let db;
+export async function open(){if(db)return db;db=await new Promise((resolve,reject)=>{const r=indexedDB.open('money-ledger',1);r.onupgradeneeded=()=>r.result.createObjectStore('store');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);r.onblocked=()=>reject(Error('別のタブを閉じてください。'))});return db}
+export async function change(fn=()=>{}){const database=await open();return new Promise((resolve,reject)=>{let state;const tx=database.transaction('store','readwrite');const store=tx.objectStore('store');const req=store.get('ledger');req.onsuccess=()=>{try{state=req.result||fresh();advance(state);fn(state);advance(state);store.put(state,'ledger')}catch(e){tx.abort();reject(e)}};tx.oncomplete=()=>resolve(state);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('保存できませんでした。'))})}
