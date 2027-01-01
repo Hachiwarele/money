@@ -1,5 +1,5 @@
-import {EXP,INC,COLORS,today,monthShift,nextDate,validDate,amountOK,periodLabel,uid,totals,validate,csv} from './model.js?v=4';
-import {change} from './db.js?v=4';
+import {EXP,INC,COLORS,today,monthShift,nextDate,validDate,amountOK,periodLabel,uid,totals,validate,csv} from './model.js?v=5';
+import {change} from './db.js?v=5';
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={home:'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',list:'M5 6h14M5 12h14M5 18h14',plus:'M12 5v14M5 12h14',repeat:'M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3',chart:'M4 20V10m5 10V4m6 16v-7m5 7V7',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2',left:'m15 5-7 7 7 7',right:'m9 5 7 7-7 7',close:'M6 6l12 12M18 6 6 18',down:'M12 4v15m-6-6 6 6 6-6',up:'M12 20V5m-6 6 6-6 6 6',search:'M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm6-2 5 5',calendar:'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16',wallet:'M3 5h17v15H3zM15 11h6v4h-6',edit:'m4 16 12-12 4 4L8 20H4z',trash:'M4 7h16M9 7V4h6v3M7 7l1 13h8l1-13M10 11v5m4-5v5'};
 Object.assign(paths,{
@@ -42,7 +42,7 @@ function openModal(html){body.innerHTML=html+'<div id="modalToast" role="status"
 const modalHead=t=>'<div class="modal-head"><h2>'+t+'</h2><button class="icon-button" data-action="close" aria-label="閉じる">'+icon('close')+'</button></div>';
 let draft;
 
-import {period,calculate,rename,dateStr,money as yen} from './model.js?v=4'
+import {period,calculate,rename,dateStr,money as yen} from './model.js?v=5'
 let calendar=false,day='',catType='expense',fromEntry=false,existing=false,formula='',replaceAmount=false
 const money=n=>state?.mask?'¥••••':yen(n)
 const btn=(action,label,id='',cls='secondary')=>`<button type="button" class="${cls}" data-action="${action}" data-id="${esc(id)}">${label}</button>`
@@ -85,7 +85,7 @@ function fixed(){
 const themes={
  D:['マットブラック','#090a0b','#9af3ca','#95f1c7'],
  E:['パールホワイト','#f4f8fc','#00694f','#91f3ce'],
- F:['サンドベージュ','#f4e5cf','#385c24','#456530']
+ G:['マリンネイビー','#0d3255','#9bfad9','#9bfad9']
 }
 function applyTheme(){
  const root=document.documentElement
@@ -96,14 +96,14 @@ function applyTheme(){
  const custom=state.accent!=='#89f3db'
  const rgb=state.accent.slice(1).match(/../g).map(x=>parseInt(x,16))
  const luminance=rgb[0]*.299+rgb[1]*.587+rgb[2]*.114
- const adjust=id==='D'?Math.max(0,170-luminance):Math.min(0,94-luminance)
+ const adjust=id!=='E'?Math.max(0,170-luminance):Math.min(0,94-luminance)
  root.style.setProperty('--accent',custom?'rgb('+rgb.map(n=>Math.min(255,Math.max(0,n+adjust))).join(',')+')':ink)
  root.style.setProperty('--fill',custom?state.accent:fill)
- root.style.setProperty('--onfill',(custom?luminance<140:id==='F')?'white':'#071c16')
+ root.style.setProperty('--onfill',(custom&&luminance<140)?'white':'#071c16')
 }
 function themePicker(){
  return '<h3>テーマ</h3><div class="themes">'+Object.entries(themes).map(([key,[name,bg,ink]])=>
- '<button type="button" data-action="theme" data-id="'+key+'" aria-pressed="'+(state.theme===key)+'"><span style="background:'+bg+';color:'+ink+'">'+key+'</span>'+name+'</button>').join('')+'</div>'
+ '<button type="button" data-action="theme" data-id="'+key+'" aria-pressed="'+(state.theme===key)+'"><span aria-hidden="true" style="background:'+bg+';color:'+ink+'"></span>'+name+'</button>').join('')+'</div>'
 }
 const symbols={
  食:'M3 3v6q0 3 3 3t3-3V3M6 3v18M19 21V3q-6 3-5 11h5',

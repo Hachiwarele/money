@@ -23,10 +23,11 @@ test('theme defaults to matte and persists through backup without changing entri
  const s=validate({version:1,transactions:[],subscriptions:[sub()]})
  assert.equal(s.theme,'D')
  advance(s,'2027-02-28')
- for(const theme of ['D','E','F']){
+ for(const theme of ['D','E','G']){
   const restored=validate(JSON.parse(JSON.stringify({...s,theme})))
   assert.equal(restored.theme,theme)
   assert.deepEqual(restored.transactions,s.transactions)
  }
- assert.throws(()=>validate({...s,theme:'G'}))
+ assert.equal(validate({...s,theme:'F'}).theme,'G')
+ assert.throws(()=>validate({...s,theme:'X'}))
 })

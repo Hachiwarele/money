@@ -32,7 +32,7 @@ export function validate(data){
   if(!Array.isArray(list)||!list.some(c=>!c.hidden)||list.some(c=>!str(c.name,24)||!c.name.trim()||!str(c.mark,8)||!color(c.color)||typeof c.hidden!=='boolean')||new Set(list.map(c=>c.name)).size!==list.length)fail()
  }
  const known=t=>['income','expense'].includes(t.type)&&data.cats[t.type].some(c=>c.name===t.category)
- if(!['D','E','F'].includes(data.theme)||!known({type:'expense',category:data.subCat})||!Number.isInteger(data.start)||data.start<1||data.start>31||!color(data.accent)||typeof data.mask!=='boolean'||typeof data.haptic!=='boolean'||(data.backup!==''&&!validDate(data.backup)))fail()
+ if(!['D','E','G'].includes(data.theme)||!known({type:'expense',category:data.subCat})||!Number.isInteger(data.start)||data.start<1||data.start>31||!color(data.accent)||typeof data.mask!=='boolean'||typeof data.haptic!=='boolean'||(data.backup!==''&&!validDate(data.backup)))fail()
  if(!Array.isArray(data.templates)||data.templates.some(t=>!known(t)||!amountOK(t.amount)||!str(t.memo,500)||!str(t.id,100)))fail()
  for(const s of data.subscriptions)if(s.logo!==undefined&&(!str(s.logo,80000)||!/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(s.logo)))fail()
  for(const s of data.subscriptions)if((s.type!==undefined||s.category!==undefined)&&!known(s))fail()
@@ -45,7 +45,7 @@ export function csv(rows){const cell=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,m=>
 
 export function init(s){
  s.cats??=Object.fromEntries([['income',INC],['expense',EXP]].map(([k,list])=>[k,list.map((name,i)=>({name,color:COLORS[i],mark:(k==='income'?['￥','★','＋','…']:['食','日','駅','家','光','通','遊','交','衣','医','↻','…'])[i],hidden:false}))]));
- s.theme??='D';s.templates??=[];s.subCat??='サブスク';s.start??=1;s.accent??='#89f3db';s.haptic??=true;s.mask??=false;s.backup??='';
+ s.theme??='D';if(s.theme==='F')s.theme='G';s.templates??=[];s.subCat??='サブスク';s.start??=1;s.accent??='#89f3db';s.haptic??=true;s.mask??=false;s.backup??='';
  return s;
 }
 export function period(d,start){
